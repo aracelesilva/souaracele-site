@@ -146,6 +146,14 @@
   .preco small { font-size: 22px; }
   .prazo { display: inline-block; background: var(--terra-claro); color: var(--terra); font-weight: 700; font-size: 14px; padding: 7px 12px; border-radius: 8px; margin-bottom: 22px; }
   .cartao-preco .botao { width: 100%; }
+  .amostra { background: var(--terra-claro); }
+  .amostra-cartao { background: #fff; border-radius: 22px; padding: clamp(22px, 4vw, 40px); max-width: 760px; margin: 28px auto 0; box-shadow: 0 18px 40px rgb(35 32 27 / .10); }
+  .amostra-cartao ol { margin: 0 0 18px; padding-left: 22px; display: grid; gap: 10px; }
+  .amostra-cartao .escala { font-size: 14px; color: var(--suave); margin: 0 0 16px; }
+  .amostra-cartao .ler { border-left: 3px solid var(--terra); padding-left: 14px; margin: 0; }
+  .sozinha { text-align: center; max-width: 640px; margin: 22px auto 0; color: var(--suave); }
+  .garantia-box { display: flex; gap: 14px; align-items: flex-start; background: #fff; border: 1px solid var(--linha); border-radius: 16px; padding: 16px 18px; margin: 18px 0 0; font-size: 14px; color: var(--tinta); }
+  .garantia-box b.selo { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%; background: var(--verde); color: #F3EAD9; display: grid; place-items: center; font-size: 13px; line-height: 1; text-align: center; }
   .seguro { font-size: 13px; color: var(--suave); text-align: center; margin: 14px 0 0; }
 
   /* Perguntas */
@@ -255,6 +263,25 @@
   </div>
 </section>
 
+<section class="amostra" id="amostra">
+  <div class="larg">
+    <p class="sobre">Experimente agora, de graça</p>
+    <h2>Um pedaço da primeira página, para fazer hoje à noite.</h2>
+    <p style="max-width:640px;color:var(--suave)">É assim que a cartilha começa. Cada um dá uma nota de 0 a 4, sem olhar a nota do outro.</p>
+    <div class="amostra-cartao">
+      <p class="escala">0 = nunca · 1 = raramente · 2 = às vezes · 3 = quase sempre · 4 = sempre</p>
+      <ol>
+        <li>Sabemos quanto vence por mês em contas e parcelas.</li>
+        <li>Falamos de dinheiro sem ironia ou acusação.</li>
+        <li>Compras relevantes são combinadas antes.</li>
+      </ol>
+      <p class="ler"><b>Como ler:</b> não comparem quem fez mais pontos. Olhem onde as notas ficaram longe uma da outra: ali falta informação ou acordo. É por onde vocês começam.</p>
+    </div>
+    <p class="sozinha">Pode começar sozinha ou sozinho, em dez minutos. Na cartilha completa vêm mais cinco perguntas, as sete cartas de conversa e o caminho para cada nota baixa.</p>
+    <p style="text-align:center;margin-top:22px"><a class="botao comprar" href="#oferta">Quero a cartilha completa <small>· R$ 19,90</small></a></p>
+  </div>
+</section>
+
 <section>
   <div class="larg">
     <p class="sobre">Como funciona</p>
@@ -296,6 +323,7 @@
       <span class="prazo">Preço de lançamento até 30/11</span>
       <a class="botao comprar" href="#" data-checkout>Quero a cartilha</a>
       <p class="seguro">Pagamento seguro pela Kiwify · Pix ou cartão · Você recebe o PDF no e-mail na hora · 7 dias de garantia</p>
+      <div class="garantia-box"><b class="selo">7<br>dias</b><span><b>Risco zero.</b> Imprima, faça a primeira conversa e, se não servir para vocês, peça o dinheiro de volta pela própria Kiwify em até 7 dias. Sem perguntas.</span></div>
     </div>
   </div>
 </section>
