@@ -27,7 +27,9 @@
     #exemplos .chapeu { order:1; justify-self:start; } #exemplos .titulo { order:2; } #exemplos .comparar { order:3; margin:22px 0 0; }
     #exemplos .arraste { order:4; display:flex; align-items:center; justify-content:center; gap:10px; width:max-content; max-width:100%; margin:14px auto 26px; padding:10px 18px; border-radius:999px; background:var(--ambar); color:#111; font-weight:800; font-size:16px; box-shadow:0 0 24px #FFBF0055; justify-self:center; }
     #exemplos .arraste b { display:inline-block; font-size:20px; animation:empurra 1s infinite ease-in-out; }
-    #exemplos .lead { order:5; } #exemplos .pecas { order:6; margin-top:20px; }
+    #exemplos .lead { order:5; } #exemplos .pecas { order:6; margin-top:20px; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    #exemplos .pecas span { display:flex; align-items:center; justify-content:center; gap:6px; text-align:center; font-size:14px; padding:10px 8px; border-radius:14px; }
+    #exemplos .pecas span::before { content:"✓"; color:var(--ambar); font-weight:800; }
   }
   body { background:var(--fundo); color:var(--texto); font-family:Inter,system-ui,sans-serif; line-height:1.5; overflow-x:hidden; }
   a { color:inherit; }
@@ -179,6 +181,9 @@
   .plano h3 { font-family:'Archivo Black',Inter; font-size:clamp(22px,2.2vw,28px); line-height:1.05; text-transform:uppercase; }
   .plano .preco { font-family:'Archivo Black',Inter; font-size:52px; line-height:1; }
   .plano .preco sup { font-size:20px; vertical-align:22px; margin-right:4px; }
+  .plano .de { display:none; color:var(--mudo); font-size:15px; } .plano .de s { color:#9b8f7c; }
+  .plano .lanc { display:none; align-self:flex-start; padding:6px 12px; border-radius:999px; background:#FFBF0018; border:1px solid var(--ambar); color:var(--ambar); font-weight:800; font-size:13px; }
+  .promo .plano .de, .promo .plano .lanc { display:block; }
   .plano .frase { color:#E9E1D2; }
   .plano ul { list-style:none; display:grid; gap:9px; margin:6px 0 10px; }
   .plano li { padding-left:30px; position:relative; color:var(--mudo); }
@@ -317,7 +322,7 @@
     <h2 class="titulo">Veja como ficam os Reels <em>criados no Estúdio</em></h2>
     <p class="lead">Narração com a voz da IA, cenas ilustradas, frase grande entrando palavra por palavra e chamada final. É assim que o Estúdio entrega cada Reel, nas cores e com a mascote da sua marca. Veja um exemplo de cada pacote: no Animado, você escolhe a cada vídeo se as cenas ganham vida; no Edição, o vídeo é o que você gravou.</p>
     <div class="pecas">
-      <span>Mascote da sua marca</span><span>Cena por frase</span><span>Frase no topo</span><span>Balões e neon</span><span>Lista que acende</span><span>Legenda pronta</span>
+      <span>Mascote da marca</span><span>Cena por frase</span><span>Frase no topo</span><span>Balões e neon</span><span>Lista que acende</span><span>Legenda pronta</span>
     </div>
   </div>
   <div class="comparar surge" id="comparar">
@@ -408,7 +413,9 @@
     <article class="plano surge">
       <small>Básico</small>
       <h3>Estúdio de Reels Animado</h3>
-      <div class="preco"><sup>R$</sup>67</div>
+      <span class="lanc">🔥 Lançamento até 30/11, 23h59</span>
+      <span class="de">de <s>R$ 67</s> por</span>
+      <div class="preco" data-promo="47"><sup>R$</sup>67</div>
       <p class="frase">Configure sua marca com 5 perguntas, uma vez só. Depois, escolha o tema de cada Reel, aprove o roteiro e receba o vídeo pronto, com voz de IA ou com o áudio que você gravar.</p>
       <ul>
         <li>Reel animado com mascote e cenas da sua marca</li>
@@ -422,7 +429,9 @@
       <span class="selo">Edição de vídeo bruto</span>
       <small>Intermediário</small>
       <h3>Estúdio de Reels Edição</h3>
-      <div class="preco"><sup>R$</sup>97</div>
+      <span class="lanc">🔥 Lançamento até 30/11, 23h59</span>
+      <span class="de">de <s>R$ 97</s> por</span>
+      <div class="preco" data-promo="67"><sup>R$</sup>97</div>
       <p class="frase">Envie seu vídeo bruto e receba o Reel com cortes, legendas e animações criadas para a sua gravação.</p>
       <ul>
         <li>Tudo do Animado</li>
@@ -521,6 +530,11 @@
 })();
 
 /* Links de compra (Kiwify) — preencher quando os produtos estiverem criados */
+// preço de lançamento: some sozinho depois de segunda 30/11/2026 23h59 (horário de Brasília)
+if (Date.now() < Date.parse("2026-11-30T23:59:59-03:00")) {
+  document.querySelector("#oferta").classList.add("promo");
+  document.querySelectorAll("[data-promo]").forEach((el) => { el.innerHTML = "<sup>R$</sup>" + el.dataset.promo; });
+}
 const CHECKOUT = { automatico: "https://pay.kiwify.com.br/76dsPHo", studio: "https://pay.kiwify.com.br/bVTknTV" };
 document.querySelectorAll("[data-checkout]").forEach((a) => { const u = CHECKOUT[a.dataset.checkout]; if (u) { a.href = u; a.target = "_blank"; a.rel = "noopener"; } });
 
