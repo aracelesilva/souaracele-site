@@ -56,7 +56,9 @@
   .venc li .ok { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--linha); background: #fff; cursor: pointer; font-size: 16px; color: #fff; flex: none; }
   .venc li.pago .ok { background: var(--ok); border-color: var(--ok); }
   .venc li.pago b { text-decoration: line-through; color: var(--cinza); }
-  .linkzinho { display: block; margin: 14px auto 0; background: none; border: 0; color: var(--terra); text-decoration: underline; font-size: 15px; padding: 8px; cursor: pointer; }
+  .desmarcar { display: block; width: 100%; margin: 0 0 12px; background: #FBE7DE; border: 2px solid var(--terra); color: var(--terra); border-radius: 999px; font-size: 16px; font-weight: 700; padding: 11px 14px; cursor: pointer; }
+  .desmarcar:active { background: var(--terra); color: #fff; }
+  .desmarcar[hidden] { display: none; }
   .totais { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 12px; }
   .totais div { background: var(--creme); border-radius: 12px; padding: 8px 10px; }
   .totais span { display: block; font-size: 12px; color: var(--cinza); }
@@ -116,10 +118,10 @@
       <h2>Contas do mês</h2>
       <p class="vazio" style="margin-top:-4px">Cadastre uma vez; todo mês elas aparecem de novo. Toque no círculo quando pagar: o valor já sai do saldo no Início.</p>
       <div class="totais" id="contasTotal" hidden></div>
+      <button type="button" id="desmarcarTodas" class="desmarcar" hidden>↺ Desmarcar todas deste mês</button>
       <ul class="lista" id="contas"></ul>
       <div class="add"><input id="contaNome" placeholder="Ex.: Luz"><input id="contaDia" type="number" min="1" max="31" placeholder="Dia" style="max-width:76px"><input id="contaValor" inputmode="decimal" placeholder="R$" style="max-width:96px"></div>
       <div class="add"><button class="bt" id="contaAdd" style="flex:1">Adicionar conta</button></div>
-      <button type="button" id="desmarcarTodas" class="linkzinho" hidden>Desmarcar todas deste mês</button>
     </div>
   </section>
 
