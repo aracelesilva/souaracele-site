@@ -113,7 +113,7 @@
   <section class="tela" id="t-contas">
     <div class="cartao venc">
       <h2>Contas do mês</h2>
-      <p class="vazio" style="margin-top:-4px">Cadastre uma vez; todo mês elas aparecem de novo. Toque no círculo quando pagar.</p>
+      <p class="vazio" style="margin-top:-4px">Cadastre uma vez; todo mês elas aparecem de novo. Toque no círculo quando pagar: o valor já sai do saldo no Início.</p>
       <div class="totais" id="contasTotal" hidden></div>
       <ul class="lista" id="contas"></ul>
       <div class="add"><input id="contaNome" placeholder="Ex.: Luz"><input id="contaDia" type="number" min="1" max="31" placeholder="Dia" style="max-width:76px"><input id="contaValor" inputmode="decimal" placeholder="R$" style="max-width:96px"></div>
@@ -251,10 +251,31 @@
   // apagar / pagar
   document.addEventListener("click", (e) => {
     const t = e.target;
-    if (t.dataset.del && confirm("Apagar este lançamento?")) { db.movs = db.movs.filter((m) => m.id !== t.dataset.del); salvar(); desenhar(); }
+    if (t.dataset.del && confirm("Apagar este lançamento?")) {
+      const m0 = db.movs.find((m) => m.id === t.dataset.del);
+      // se o lançamento veio de uma conta paga, a conta volta a ficar "a pagar"
+      if (m0 && m0.conta && db.pagas[m0.mesConta]) db.pagas[m0.mesConta] = db.pagas[m0.mesConta].filter((x) => x !== m0.conta);
+      db.movs = db.movs.filter((m) => m.id !== t.dataset.del); salvar(); desenhar();
+    }
     if (t.dataset.delconta && confirm("Apagar esta conta de todos os meses?")) { db.contas = db.contas.filter((c) => c.id !== t.dataset.delconta); salvar(); desenhar(); }
     if (t.dataset.delacordo && confirm("Apagar este acordo?")) { db.acordos = db.acordos.filter((a) => a.id !== t.dataset.delacordo); salvar(); desenhar(); }
-    if (t.dataset.pagar) { const k = chaveMes(); const l = db.pagas[k] = db.pagas[k] || []; const i = l.indexOf(t.dataset.pagar); i >= 0 ? l.splice(i, 1) : l.push(t.dataset.pagar); salvar(); desenhar(); }
+    if (t.dataset.pagar) {
+      const k = chaveMes(), id = t.dataset.pagar; const l = db.pagas[k] = db.pagas[k] || []; const i = l.indexOf(id);
+      if (i >= 0) {
+        // desmarcou: some o "Saiu" que a conta tinha lançado no Início
+        l.splice(i, 1); db.movs = db.movs.filter((m) => !(m.conta === id && m.mesConta === k));
+      } else {
+        l.push(id);
+        // marcou como paga: lança um "Saiu" no Início, na categoria Contas
+        const c = db.contas.find((x) => x.id === id);
+        if (c && c.valor) {
+          const hoje = new Date(); const ult = new Date(ano, mes + 1, 0).getDate();
+          const dia = (hoje.getFullYear() === ano && hoje.getMonth() === mes) ? hoje.getDate() : Math.min(c.dia, ult);
+          db.movs.push({ id: (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), tipo: "saida", valor: c.valor, cat: "Contas", desc: c.nome, data: `${k}-${String(dia).padStart(2, "0")}`, conta: id, mesConta: k });
+        }
+      }
+      salvar(); desenhar();
+    }
   });
 
   // contas e acordos
