@@ -34,6 +34,13 @@
   .saldo .linhas div { flex: 1; background: rgb(246 236 218 / .08); border-radius: 12px; padding: 8px 10px; }
   .saldo .linhas span { display: block; font-size: 12px; opacity: .75; }
   main { padding: 18px 16px; max-width: 560px; margin: 0 auto; }
+  body:not([data-tela="inicio"]) .topo { display: none; }
+  body:not([data-tela="inicio"]) main { padding-top: calc(16px + env(safe-area-inset-top)); }
+  .mesmini { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .mesmini h2 { margin: 0; }
+  .mesmini .mes { display: flex; align-items: center; gap: 4px; background: var(--creme); border-radius: 999px; padding: 2px 4px; }
+  .mesmini .mes b { font-size: 15px; min-width: 7.5em; text-align: center; }
+  .mesmini .mes button { width: 36px; height: 36px; border: 0; background: none; font-size: 22px; color: var(--verde); cursor: pointer; border-radius: 50%; }
   .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
   .acoes button { border: 0; border-radius: 16px; padding: 18px 10px; font-size: 18px; font-weight: 700; cursor: pointer; color: #fff; }
   .entrou { background: var(--ok); } .saiu { background: var(--terra); }
@@ -97,7 +104,7 @@
   .ajuda p { margin: 0 0 10px; }
 </style>
 </head>
-<body>
+<body data-tela="inicio">
 
 <header class="topo">
   <small>Dinheiro sem Briga</small>
@@ -124,7 +131,7 @@
   <!-- CONTAS DO MÊS -->
   <section class="tela" id="t-contas">
     <div class="cartao venc">
-      <h2>Contas do mês</h2>
+      <div class="mesmini"><h2>Contas</h2><div class="mes"><button id="mesAnt2" aria-label="Mês anterior">‹</button><b id="mesNome2"></b><button id="mesProx2" aria-label="Próximo mês">›</button></div></div>
       <p class="vazio" style="margin-top:-4px">Cadastre uma vez; todo mês elas aparecem de novo. Toque no círculo quando pagar: o valor já sai do saldo no Início.</p>
       <div class="totais" id="contasTotal" hidden></div>
       <div class="emmassa" id="emMassa" hidden><button type="button" id="marcarTodas" class="marcar">✓ Marcar todas</button><button type="button" id="desmarcarTodas" class="desmarcar">↺ Desmarcar todas</button></div>
@@ -150,7 +157,7 @@
       <h2>Atualizar o app</h2>
       <p class="vazio" style="margin-top:-4px">O app se atualiza sozinho quando você abre. Se quiser forçar, toque abaixo ou puxe a tela para baixo. Seus dados não se perdem.</p>
       <button class="bt" id="atualizarBt" style="width:100%">↻ Atualizar agora</button>
-      <p class="vazio" style="margin:8px 0 0;font-size:13px">Versão 202611302105</p>
+      <p class="vazio" style="margin:8px 0 0;font-size:13px">Versão 202612010805</p>
     </div>
     <div class="cartao">
       <h2>Importante: um celular só</h2>
@@ -219,7 +226,7 @@
   const chaveMes = () => `${ano}-${String(mes + 1).padStart(2, "0")}`;
 
   function desenhar() {
-    const nm = new Date(ano, mes, 1).toLocaleDateString("pt-BR", { month: "long" }); $("#mesNome").textContent = nm[0].toUpperCase() + nm.slice(1) + " de " + ano;
+    const nm = new Date(ano, mes, 1).toLocaleDateString("pt-BR", { month: "long" }); $("#mesNome").textContent = nm[0].toUpperCase() + nm.slice(1) + " de " + ano; $("#mesNome2").textContent = nm[0].toUpperCase() + nm.slice(1) + " " + ano;
     const doMes = db.movs.filter((m) => m.data.startsWith(chaveMes())).sort((a, b) => b.data.localeCompare(a.data));
     const ent = doMes.filter((m) => m.tipo === "entrada").reduce((s, m) => s + m.valor, 0);
     const sai = doMes.filter((m) => m.tipo === "saida").reduce((s, m) => s + m.valor, 0);
@@ -246,10 +253,12 @@
   document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => {
     document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("ativo", x === b));
     document.querySelectorAll(".tela").forEach((t) => t.classList.toggle("ativa", t.id === "t-" + b.dataset.tela));
+    document.body.dataset.tela = b.dataset.tela;
     scrollTo(0, 0);
   }));
   $("#mesAnt").onclick = () => { mes--; if (mes < 0) { mes = 11; ano--; } desenhar(); };
   $("#mesProx").onclick = () => { mes++; if (mes > 11) { mes = 0; ano++; } desenhar(); };
+  $("#mesAnt2").onclick = () => $("#mesAnt").click(); $("#mesProx2").onclick = () => $("#mesProx").click();
 
   // novo lançamento
   let tipo = "entrada", cat = "";
@@ -333,7 +342,7 @@
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {});
   // app fixado na tela: ao abrir ou voltar para ele, confere se saiu versão nova e recarrega sozinho
-  const VERSAO = "202611302105";
+  const VERSAO = "202612010805";
   let conferindo = false;
   async function conferirVersao() {
     if (conferindo || !navigator.onLine) return; conferindo = true;
