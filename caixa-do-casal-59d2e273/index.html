@@ -56,7 +56,12 @@
   .venc li .ok { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--linha); background: #fff; cursor: pointer; font-size: 16px; color: #fff; flex: none; }
   .venc li.pago .ok { background: var(--ok); border-color: var(--ok); }
   .venc li.pago b { text-decoration: line-through; color: var(--cinza); }
-  .desmarcar { display: block; width: 100%; margin: 0 0 12px; background: #FBE7DE; border: 2px solid var(--terra); color: var(--terra); border-radius: 999px; font-size: 16px; font-weight: 700; padding: 11px 14px; cursor: pointer; }
+  .emmassa { display: flex; gap: 8px; margin: 0 0 12px; } .emmassa[hidden] { display: none; }
+  .emmassa button { white-space: nowrap; font-size: 15px !important; padding: 11px 6px !important; }
+  .emmassa button:disabled { opacity: .4; cursor: default; }
+  .marcar { flex: 1; background: #E3F1E8; border: 2px solid var(--ok); color: var(--ok); border-radius: 999px; font-size: 16px; font-weight: 700; padding: 11px 10px; cursor: pointer; }
+  .marcar:active { background: var(--ok); color: #fff; }
+  .desmarcar { flex: 1; margin: 0; background: #FBE7DE; border: 2px solid var(--terra); color: var(--terra); border-radius: 999px; font-size: 16px; font-weight: 700; padding: 11px 14px; cursor: pointer; }
   .desmarcar:active { background: var(--terra); color: #fff; }
   .desmarcar[hidden] { display: none; }
   .totais { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 12px; }
@@ -118,7 +123,7 @@
       <h2>Contas do mês</h2>
       <p class="vazio" style="margin-top:-4px">Cadastre uma vez; todo mês elas aparecem de novo. Toque no círculo quando pagar: o valor já sai do saldo no Início.</p>
       <div class="totais" id="contasTotal" hidden></div>
-      <button type="button" id="desmarcarTodas" class="desmarcar" hidden>↺ Desmarcar todas deste mês</button>
+      <div class="emmassa" id="emMassa" hidden><button type="button" id="marcarTodas" class="marcar">✓ Marcar todas</button><button type="button" id="desmarcarTodas" class="desmarcar">↺ Desmarcar todas</button></div>
       <ul class="lista" id="contas"></ul>
       <div class="add"><input id="contaNome" placeholder="Ex.: Luz"><input id="contaDia" type="number" min="1" max="31" placeholder="Dia" style="max-width:76px"><input id="contaValor" inputmode="decimal" placeholder="R$" style="max-width:96px"></div>
       <div class="add"><button class="bt" id="contaAdd" style="flex:1">Adicionar conta</button></div>
@@ -218,7 +223,9 @@
     const totalContas = db.contas.reduce((t, c) => t + (c.valor || 0), 0);
     const jaPago = db.contas.filter((c) => pagas.includes(c.id)).reduce((t, c) => t + (c.valor || 0), 0);
     $("#contasTotal").hidden = !db.contas.length;
-    $("#desmarcarTodas").hidden = !pagas.length;
+    $("#emMassa").hidden = !db.contas.length;
+    $("#marcarTodas").disabled = db.contas.every((c) => pagas.includes(c.id));
+    $("#desmarcarTodas").disabled = !pagas.length;
     $("#contasTotal").innerHTML = `<div><span>Total do mês</span><b>${brl(totalContas)}</b></div><div class="pagou"><span>Já pago</span><b>${brl(jaPago)}</b></div><div class="falta"><span>Falta pagar</span><b>${brl(totalContas - jaPago)}</b></div>`;
     $("#contas").innerHTML = db.contas.length ? [...db.contas].sort((a, b) => a.dia - b.dia).map((c) => `<li class="${pagas.includes(c.id) ? "pago" : ""}"><button class="ok" data-pagar="${c.id}" aria-label="Marcar como paga">✓</button><div class="desc"><b>${esc(c.nome)}</b><span>vence dia ${c.dia}</span></div><span class="v">${c.valor ? brl(c.valor) : ""}</span><button class="x" data-delconta="${c.id}" aria-label="Apagar">×</button></li>`).join("") : `<li class="vazio">Nenhuma conta cadastrada.</li>`;
     $("#acordos").innerHTML = db.acordos.length ? db.acordos.map((a) => `<li><div class="desc" style="white-space:normal">🤝 ${esc(a.txt)}</div><button class="x" data-delacordo="${a.id}" aria-label="Apagar">×</button></li>`).join("") : `<li class="vazio">Nenhum acordo anotado ainda.</li>`;
@@ -253,9 +260,26 @@
     salvar(); desenhar();
   });
 
+  // marca uma conta como paga no mês aberto e lança o "Saiu" no Início (categoria Contas)
+  function pagarConta(id) {
+    const k = chaveMes(); const l = db.pagas[k] = db.pagas[k] || [];
+    if (l.includes(id)) return; l.push(id);
+    const c = db.contas.find((x) => x.id === id);
+    if (c && c.valor) {
+      const hoje = new Date(); const ult = new Date(ano, mes + 1, 0).getDate();
+      const dia = (hoje.getFullYear() === ano && hoje.getMonth() === mes) ? hoje.getDate() : Math.min(c.dia, ult);
+      db.movs.push({ id: (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), tipo: "saida", valor: c.valor, cat: "Contas", desc: c.nome, data: `${k}-${String(dia).padStart(2, "0")}`, conta: id, mesConta: k });
+    }
+  }
   // apagar / pagar
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-del],[data-pagar],[data-delconta],[data-delacordo],#desmarcarTodas") || e.target;
+    const t = e.target.closest("[data-del],[data-pagar],[data-delconta],[data-delacordo],#desmarcarTodas,#marcarTodas") || e.target;
+    if (t.id === "marcarTodas") {
+      const k = chaveMes(), faltam = db.contas.filter((c) => !(db.pagas[k] || []).includes(c.id));
+      if (!faltam.length) return;
+      if (!confirm(`Marcar as ${faltam.length} contas que faltam como pagas? Elas também saem do saldo no Início.`)) return;
+      faltam.forEach((c) => pagarConta(c.id)); salvar(); desenhar(); return;
+    }
     if (t.id === "desmarcarTodas") {
       const k = chaveMes();
       if (!(db.pagas[k] || []).length) return;
@@ -275,16 +299,7 @@
       if (i >= 0) {
         // desmarcou: some o "Saiu" que a conta tinha lançado no Início
         l.splice(i, 1); db.movs = db.movs.filter((m) => !(m.conta === id && m.mesConta === k));
-      } else {
-        l.push(id);
-        // marcou como paga: lança um "Saiu" no Início, na categoria Contas
-        const c = db.contas.find((x) => x.id === id);
-        if (c && c.valor) {
-          const hoje = new Date(); const ult = new Date(ano, mes + 1, 0).getDate();
-          const dia = (hoje.getFullYear() === ano && hoje.getMonth() === mes) ? hoje.getDate() : Math.min(c.dia, ult);
-          db.movs.push({ id: (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), tipo: "saida", valor: c.valor, cat: "Contas", desc: c.nome, data: `${k}-${String(dia).padStart(2, "0")}`, conta: id, mesConta: k });
-        }
-      }
+      } else pagarConta(id);
       salvar(); desenhar();
     }
   });
