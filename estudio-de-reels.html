@@ -402,9 +402,7 @@
     <article class="plano surge">
       <small>Básico</small>
       <h3>Estúdio de Reels Animado</h3>
-      <span class="lanc">🔥 Lançamento até 30/11, 23h59</span>
-      <span class="de">de <s>R$ 67</s> por</span>
-      <div class="preco" data-promo="47"><sup>R$</sup>67</div>
+      <div class="preco"><sup>R$</sup>67</div>
       <p class="frase">Configure sua marca com 5 perguntas, uma vez só. Depois, escolha o tema de cada Reel, aprove o roteiro e receba o vídeo pronto, com o áudio que você gravar ou com a sua voz clonada.</p>
       <ul>
         <li>Reel animado com mascote e cenas da sua marca</li>
@@ -418,9 +416,7 @@
       <span class="selo">Edição de vídeo bruto</span>
       <small>Intermediário</small>
       <h3>Estúdio de Reels Edição</h3>
-      <span class="lanc">🔥 Lançamento até 30/11, 23h59</span>
-      <span class="de">de <s>R$ 97</s> por</span>
-      <div class="preco" data-promo="67"><sup>R$</sup>97</div>
+      <div class="preco"><sup>R$</sup>97</div>
       <p class="frase">Envie seu vídeo bruto e receba o Reel com cortes, legendas e animações criadas para a sua gravação.</p>
       <ul>
         <li>Tudo do Animado</li>
@@ -519,11 +515,6 @@
 })();
 
 /* Links de compra (Kiwify) — preencher quando os produtos estiverem criados */
-// preço de lançamento: some sozinho depois de segunda 30/11/2026 23h59 (horário de Brasília)
-if (Date.now() < Date.parse("2026-11-30T23:59:59-03:00")) {
-  document.querySelector("#oferta").classList.add("promo");
-  document.querySelectorAll("[data-promo]").forEach((el) => { el.innerHTML = "<sup>R$</sup>" + el.dataset.promo; });
-}
 const CHECKOUT = { automatico: "https://pay.kiwify.com.br/76dsPHo", studio: "https://pay.kiwify.com.br/bVTknTV" };
 document.querySelectorAll("[data-checkout]").forEach((a) => { const u = CHECKOUT[a.dataset.checkout]; if (u) { a.href = u; a.target = "_blank"; a.rel = "noopener"; } });
 
