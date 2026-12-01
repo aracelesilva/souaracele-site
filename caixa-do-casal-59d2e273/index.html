@@ -108,7 +108,7 @@
 <body data-tela="inicio">
 
 <header class="topo">
-  <small>Dinheiro sem Briga</small>
+  <small>Dinheiro sem Briga para Casais</small>
   <h1>Caixa do Casal</h1>
   <div class="mes"><button id="mesAnt" aria-label="Mês anterior">‹</button><b id="mesNome"></b><button id="mesProx" aria-label="Próximo mês">›</button></div>
   <div class="saldo">
@@ -158,7 +158,7 @@
       <h2>Atualizar o app</h2>
       <p class="vazio" style="margin-top:-4px">O app se atualiza sozinho quando você abre. Se quiser forçar, toque abaixo ou puxe a tela para baixo. Seus dados não se perdem.</p>
       <button class="bt" id="atualizarBt" style="width:100%">↻ Atualizar agora</button>
-      <p class="vazio" style="margin:8px 0 0;font-size:13px">Versão 202612010850</p>
+      <p class="vazio" style="margin:8px 0 0;font-size:13px">Versão 202612010900</p>
     </div>
     <div class="cartao">
       <h2>Importante: um celular só</h2>
@@ -343,7 +343,7 @@
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {});
   // app fixado na tela: ao abrir ou voltar para ele, confere se saiu versão nova e recarrega sozinho
-  const VERSAO = "202612010850";
+  const VERSAO = "202612010900";
   let conferindo = false;
   async function conferirVersao() {
     if (conferindo || !navigator.onLine) return; conferindo = true;
