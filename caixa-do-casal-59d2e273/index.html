@@ -22,7 +22,8 @@
   button, input, select { font: inherit; }
   .topo { background: var(--verde); color: var(--creme); padding: 18px 18px 22px; margin: calc(36px + env(safe-area-inset-top)) 12px 0; border-radius: 24px; }
   .topo small { display: block; font-size: clamp(10px, 3vw, 13px); letter-spacing: .08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; color: #E59A72; font-weight: 600; }
-  .topo h1 { font-size: 26px; margin-top: 2px; }
+  .topo h1 { font-size: 26px; margin-top: 2px; text-align: center; }
+  .topo small { text-align: center; }
   .mes { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
   .mes button { background: rgb(246 236 218 / .12); color: var(--creme); border: 0; width: 44px; height: 44px; border-radius: 50%; font-size: 22px; cursor: pointer; }
   .mes b { font-size: 18px; }
@@ -158,7 +159,7 @@
       <h2>Atualizar o app</h2>
       <p class="vazio" style="margin-top:-4px">O app se atualiza sozinho quando você abre. Se quiser forçar, toque abaixo ou puxe a tela para baixo. Seus dados não se perdem.</p>
       <button class="bt" id="atualizarBt" style="width:100%">↻ Atualizar agora</button>
-      <p class="vazio" style="margin:8px 0 0;font-size:13px">Versão 202612010910</p>
+      <p class="vazio" style="margin:8px 0 0;font-size:13px">Versão 202612010920</p>
     </div>
     <div class="cartao">
       <h2>Importante: um celular só</h2>
@@ -343,7 +344,7 @@
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {});
   // app fixado na tela: ao abrir ou voltar para ele, confere se saiu versão nova e recarrega sozinho
-  const VERSAO = "202612010910";
+  const VERSAO = "202612010920";
   let conferindo = false;
   async function conferirVersao() {
     if (conferindo || !navigator.onLine) return; conferindo = true;
