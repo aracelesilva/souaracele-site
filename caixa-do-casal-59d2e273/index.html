@@ -37,11 +37,13 @@
   main { padding: 18px 16px; max-width: 560px; margin: 0 auto; }
   body:not([data-tela="inicio"]) .topo { display: none; }
   body:not([data-tela="inicio"]) main { padding-top: calc(16px + env(safe-area-inset-top)); }
-  .mesmini { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .mesmini { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
   .mesmini h2 { margin: 0; }
   .mesmini .mes { display: flex; align-items: center; gap: 4px; background: var(--creme); border-radius: 999px; padding: 2px 4px; }
-  .mesmini .mes b { font-size: 15px; min-width: 7.5em; text-align: center; }
-  .mesmini .mes button { width: 36px; height: 36px; border: 0; background: none; font-size: 22px; color: var(--verde); cursor: pointer; border-radius: 50%; }
+  .mesmini .mes b { font-size: clamp(13px, 3.8vw, 15px); text-align: center; white-space: nowrap; }
+  .mesmini .mes { min-width: 0; }
+  .mesmini .mes button { flex: none; }
+  .mesmini .mes button { width: 32px; height: 36px; border: 0; background: none; font-size: 22px; color: var(--verde); cursor: pointer; border-radius: 50%; }
   .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
   .acoes button { border: 0; border-radius: 16px; padding: 18px 10px; font-size: 18px; font-weight: 700; cursor: pointer; color: #fff; }
   .entrou { background: var(--ok); } .saiu { background: var(--terra); }
@@ -66,8 +68,8 @@
   .venc li.pago b { text-decoration: line-through; color: var(--cinza); }
   .filtro { background: var(--creme); border-radius: 14px; padding: 10px 12px; margin: 0 0 12px; } .filtro[hidden] { display: none; }
   .filtro label { display: block; font-size: 14px; font-weight: 700; color: var(--verde); margin-bottom: 6px; }
-  .filtrolinha { display: flex; gap: 8px; } .filtrolinha input { flex: 1; min-width: 0; font-size: 16px; padding: 10px 12px; border: 1.5px solid var(--linha, #E6D9C3); border-radius: 12px; background: #fff; color: var(--verde); }
-  .filtrolinha button { flex: none; border: 2px solid var(--verde); background: #fff; color: var(--verde); border-radius: 12px; padding: 0 12px; font-weight: 700; font-size: 15px; cursor: pointer; } .filtrolinha button[hidden] { display: none; }
+  .filtrolinha { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } .filtrolinha input { width: 100%; min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; min-height: 46px; text-align: left; font-size: 16px; padding: 10px 12px; border: 1.5px solid var(--linha, #E6D9C3); border-radius: 12px; background: #fff; color: var(--verde); }
+  .filtrolinha button { white-space: nowrap; border: 2px solid var(--verde); background: #fff; color: var(--verde); border-radius: 12px; padding: 0 12px; font-weight: 700; font-size: 15px; cursor: pointer; } .filtrolinha button[hidden] { display: none; }
   .filtroinfo { margin: 8px 0 0; font-size: 14px; color: var(--verde); font-weight: 600; } .filtroinfo[hidden] { display: none; }
   .emmassa { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 0 0 12px; } .emmassa[hidden] { display: none; }
   .emmassa button { min-width: 0; white-space: normal; line-height: 1.15; font-size: clamp(13px, 3.8vw, 15px) !important; padding: 10px 6px !important; border-radius: 16px !important; }
@@ -143,7 +145,7 @@
       <div class="totais" id="contasTotal" hidden></div>
       <div class="filtro" id="filtroBox" hidden>
         <label for="filtroData">🔎 Ver só o vencimento do dia</label>
-        <div class="filtrolinha"><input type="date" id="filtroData"><button type="button" id="limparFiltro" hidden>Ver todas</button></div>
+        <div class="filtrolinha"><input type="date" id="filtroData"><button type="button" id="limparFiltro" hidden>Todas</button></div>
         <p class="filtroinfo" id="filtroInfo" hidden></p>
       </div>
       <div class="emmassa" id="emMassa" hidden><button type="button" id="marcarTodas" class="marcar">✓ Marcar todas</button><button type="button" id="desmarcarTodas" class="desmarcar">↺ Desmarcar todas</button></div>
@@ -169,7 +171,7 @@
       <h2>Atualizar o app</h2>
       <p class="vazio" style="margin-top:-4px">O app se atualiza sozinho quando você abre. Se quiser forçar, toque abaixo ou puxe a tela para baixo. Seus dados não se perdem.</p>
       <button class="bt" id="atualizarBt" style="width:100%">↻ Atualizar agora</button>
-      <p class="vazio" style="margin:8px 0 0;font-size:13px">Versão 202612020016</p>
+      <p class="vazio" style="margin:8px 0 0;font-size:13px">Versão 202612020021</p>
     </div>
     <div class="cartao">
       <h2>Importante: um celular só</h2>
@@ -268,10 +270,10 @@
       const tv = vis.reduce((t, c) => t + (c.valor || 0), 0), fv = vis.filter((c) => !pagas.includes(c.id)).reduce((t, c) => t + (c.valor || 0), 0);
       $("#filtroInfo").textContent = vis.length ? `Dia ${filtroDia}: ${vis.length} conta${vis.length > 1 ? "s" : ""} · ${brl(tv)} · falta pagar ${brl(fv)}` : `Nenhuma conta vence no dia ${filtroDia}.`;
     } else $("#filtroData").value = "";
-    $("#filtroInfo").hidden = !filtroDia;
+    $("#filtroInfo").hidden = !filtroDia || !vis.length;
     const rs = (v) => "R$ " + brl(v).replace(/^R\$\s*/, "").replace(/^-R\$\s*/, "-"); // espaço comum: quebra entre "R$" e o número, nunca no meio do número
     $("#contasTotal").innerHTML = `<div><span>Total</span><b>${rs(totalContas)}</b></div><div class="pagou"><span>Já pago</span><b>${rs(jaPago)}</b></div><div class="falta"><span>Falta pagar</span><b>${rs(totalContas - jaPago)}</b></div>`;
-    $("#contas").innerHTML = vis.length ? [...vis].sort((a, b) => a.dia - b.dia).map((c) => `<li class="${pagas.includes(c.id) ? "pago" : ""}"><button class="ok" data-pagar="${c.id}" aria-label="Marcar como paga">✓</button><div class="desc"><b>${esc(c.nome)}</b><span>vence dia ${c.dia}</span></div><span class="v">${c.valor ? brl(c.valor) : ""}</span><button class="x" data-delconta="${c.id}" aria-label="Apagar">×</button></li>`).join("") : `<li class="vazio">Nenhuma conta cadastrada.</li>`;
+    $("#contas").innerHTML = vis.length ? [...vis].sort((a, b) => a.dia - b.dia).map((c) => `<li class="${pagas.includes(c.id) ? "pago" : ""}"><button class="ok" data-pagar="${c.id}" aria-label="Marcar como paga">✓</button><div class="desc"><b>${esc(c.nome)}</b><span>vence dia ${c.dia}</span></div><span class="v">${c.valor ? brl(c.valor) : ""}</span><button class="x" data-delconta="${c.id}" aria-label="Apagar">×</button></li>`).join("") : `<li class="vazio">${filtroDia && db.contas.length ? `Nenhuma conta vence no dia ${filtroDia}. Toque em "Todas" para ver a lista completa.` : "Nenhuma conta cadastrada."}</li>`;
     $("#acordos").innerHTML = db.acordos.length ? db.acordos.map((a) => `<li><div class="desc" style="white-space:normal">🤝 ${esc(a.txt)}</div><button class="x" data-delacordo="${a.id}" aria-label="Apagar">×</button></li>`).join("") : `<li class="vazio">Nenhum acordo anotado ainda.</li>`;
   }
 
@@ -373,7 +375,7 @@
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {});
   // app fixado na tela: ao abrir ou voltar para ele, confere se saiu versão nova e recarrega sozinho
-  const VERSAO = "202612020016";
+  const VERSAO = "202612020021";
   let conferindo = false;
   async function conferirVersao() {
     if (conferindo || !navigator.onLine) return; conferindo = true;
