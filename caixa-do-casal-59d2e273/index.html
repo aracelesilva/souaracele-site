@@ -64,6 +64,11 @@
   .venc li .ok { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--linha); background: #fff; cursor: pointer; font-size: 16px; color: #fff; flex: none; }
   .venc li.pago .ok { background: var(--ok); border-color: var(--ok); }
   .venc li.pago b { text-decoration: line-through; color: var(--cinza); }
+  .filtro { background: var(--creme); border-radius: 14px; padding: 10px 12px; margin: 0 0 12px; } .filtro[hidden] { display: none; }
+  .filtro label { display: block; font-size: 14px; font-weight: 700; color: var(--verde); margin-bottom: 6px; }
+  .filtrolinha { display: flex; gap: 8px; } .filtrolinha input { flex: 1; min-width: 0; font-size: 16px; padding: 10px 12px; border: 1.5px solid var(--linha, #E6D9C3); border-radius: 12px; background: #fff; color: var(--verde); }
+  .filtrolinha button { flex: none; border: 2px solid var(--verde); background: #fff; color: var(--verde); border-radius: 12px; padding: 0 12px; font-weight: 700; font-size: 15px; cursor: pointer; } .filtrolinha button[hidden] { display: none; }
+  .filtroinfo { margin: 8px 0 0; font-size: 14px; color: var(--verde); font-weight: 600; } .filtroinfo[hidden] { display: none; }
   .emmassa { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 0 0 12px; } .emmassa[hidden] { display: none; }
   .emmassa button { min-width: 0; white-space: normal; line-height: 1.15; font-size: clamp(13px, 3.8vw, 15px) !important; padding: 10px 6px !important; border-radius: 16px !important; }
   .emmassa button:disabled { opacity: .4; cursor: default; }
@@ -136,6 +141,11 @@
       <div class="mesmini"><h2>Contas</h2><div class="mes"><button id="mesAnt2" aria-label="Mês anterior">‹</button><b id="mesNome2"></b><button id="mesProx2" aria-label="Próximo mês">›</button></div></div>
       <p class="vazio" style="margin-top:-4px">Cadastre uma vez; todo mês elas aparecem de novo. Toque no círculo quando pagar: o valor já sai do saldo no Início.</p>
       <div class="totais" id="contasTotal" hidden></div>
+      <div class="filtro" id="filtroBox" hidden>
+        <label for="filtroData">🔎 Ver só o vencimento do dia</label>
+        <div class="filtrolinha"><input type="date" id="filtroData"><button type="button" id="limparFiltro" hidden>Ver todas</button></div>
+        <p class="filtroinfo" id="filtroInfo" hidden></p>
+      </div>
       <div class="emmassa" id="emMassa" hidden><button type="button" id="marcarTodas" class="marcar">✓ Marcar todas</button><button type="button" id="desmarcarTodas" class="desmarcar">↺ Desmarcar todas</button></div>
       <ul class="lista" id="contas"></ul>
       <div class="add"><input id="contaNome" placeholder="Ex.: Luz"><input id="contaDia" type="number" min="1" max="31" placeholder="Dia" style="max-width:76px"><input id="contaValor" inputmode="decimal" placeholder="R$" style="max-width:96px"></div>
@@ -159,7 +169,7 @@
       <h2>Atualizar o app</h2>
       <p class="vazio" style="margin-top:-4px">O app se atualiza sozinho quando você abre. Se quiser forçar, toque abaixo ou puxe a tela para baixo. Seus dados não se perdem.</p>
       <button class="bt" id="atualizarBt" style="width:100%">↻ Atualizar agora</button>
-      <p class="vazio" style="margin:8px 0 0;font-size:13px">Versão 202612010920</p>
+      <p class="vazio" style="margin:8px 0 0;font-size:13px">Versão 202612020016</p>
     </div>
     <div class="cartao">
       <h2>Importante: um celular só</h2>
@@ -227,6 +237,8 @@
   let ano = hoje.getFullYear(), mes = hoje.getMonth();
   const chaveMes = () => `${ano}-${String(mes + 1).padStart(2, "0")}`;
 
+  let filtroDia = 0; // 0 = todas as contas
+  const contasVisiveis = () => db.contas.filter((c) => !filtroDia || c.dia === filtroDia);
   function desenhar() {
     const nm = new Date(ano, mes, 1).toLocaleDateString("pt-BR", { month: "long" }); $("#mesNome").textContent = nm[0].toUpperCase() + nm.slice(1) + " de " + ano; $("#mesNome2").textContent = nm[0].toUpperCase() + nm.slice(1) + " " + ano;
     const doMes = db.movs.filter((m) => m.data.startsWith(chaveMes())).sort((a, b) => b.data.localeCompare(a.data));
@@ -241,13 +253,25 @@
     const pagas = db.pagas[chaveMes()] || [];
     const totalContas = db.contas.reduce((t, c) => t + (c.valor || 0), 0);
     const jaPago = db.contas.filter((c) => pagas.includes(c.id)).reduce((t, c) => t + (c.valor || 0), 0);
+    const vis = contasVisiveis();
     $("#contasTotal").hidden = !db.contas.length;
-    $("#emMassa").hidden = !db.contas.length;
-    $("#marcarTodas").disabled = db.contas.every((c) => pagas.includes(c.id));
-    $("#desmarcarTodas").disabled = !pagas.length;
+    $("#filtroBox").hidden = !db.contas.length;
+    $("#emMassa").hidden = !vis.length;
+    $("#marcarTodas").disabled = vis.every((c) => pagas.includes(c.id));
+    $("#desmarcarTodas").disabled = !vis.some((c) => pagas.includes(c.id));
+    $("#marcarTodas").textContent = filtroDia ? `✓ Marcar dia ${filtroDia}` : "✓ Marcar todas";
+    $("#desmarcarTodas").textContent = filtroDia ? `↺ Desmarcar dia ${filtroDia}` : "↺ Desmarcar todas";
+    $("#limparFiltro").hidden = !filtroDia;
+    if (filtroDia) {
+      const ult = new Date(ano, mes + 1, 0).getDate();
+      $("#filtroData").value = `${chaveMes()}-${String(Math.min(filtroDia, ult)).padStart(2, "0")}`;
+      const tv = vis.reduce((t, c) => t + (c.valor || 0), 0), fv = vis.filter((c) => !pagas.includes(c.id)).reduce((t, c) => t + (c.valor || 0), 0);
+      $("#filtroInfo").textContent = vis.length ? `Dia ${filtroDia}: ${vis.length} conta${vis.length > 1 ? "s" : ""} · ${brl(tv)} · falta pagar ${brl(fv)}` : `Nenhuma conta vence no dia ${filtroDia}.`;
+    } else $("#filtroData").value = "";
+    $("#filtroInfo").hidden = !filtroDia;
     const rs = (v) => "R$ " + brl(v).replace(/^R\$\s*/, "").replace(/^-R\$\s*/, "-"); // espaço comum: quebra entre "R$" e o número, nunca no meio do número
     $("#contasTotal").innerHTML = `<div><span>Total</span><b>${rs(totalContas)}</b></div><div class="pagou"><span>Já pago</span><b>${rs(jaPago)}</b></div><div class="falta"><span>Falta pagar</span><b>${rs(totalContas - jaPago)}</b></div>`;
-    $("#contas").innerHTML = db.contas.length ? [...db.contas].sort((a, b) => a.dia - b.dia).map((c) => `<li class="${pagas.includes(c.id) ? "pago" : ""}"><button class="ok" data-pagar="${c.id}" aria-label="Marcar como paga">✓</button><div class="desc"><b>${esc(c.nome)}</b><span>vence dia ${c.dia}</span></div><span class="v">${c.valor ? brl(c.valor) : ""}</span><button class="x" data-delconta="${c.id}" aria-label="Apagar">×</button></li>`).join("") : `<li class="vazio">Nenhuma conta cadastrada.</li>`;
+    $("#contas").innerHTML = vis.length ? [...vis].sort((a, b) => a.dia - b.dia).map((c) => `<li class="${pagas.includes(c.id) ? "pago" : ""}"><button class="ok" data-pagar="${c.id}" aria-label="Marcar como paga">✓</button><div class="desc"><b>${esc(c.nome)}</b><span>vence dia ${c.dia}</span></div><span class="v">${c.valor ? brl(c.valor) : ""}</span><button class="x" data-delconta="${c.id}" aria-label="Apagar">×</button></li>`).join("") : `<li class="vazio">Nenhuma conta cadastrada.</li>`;
     $("#acordos").innerHTML = db.acordos.length ? db.acordos.map((a) => `<li><div class="desc" style="white-space:normal">🤝 ${esc(a.txt)}</div><button class="x" data-delacordo="${a.id}" aria-label="Apagar">×</button></li>`).join("") : `<li class="vazio">Nenhum acordo anotado ainda.</li>`;
   }
 
@@ -260,6 +284,11 @@
   }));
   $("#mesAnt").onclick = () => { mes--; if (mes < 0) { mes = 11; ano--; } desenhar(); };
   $("#mesProx").onclick = () => { mes++; if (mes > 11) { mes = 0; ano++; } desenhar(); };
+  $("#filtroData").addEventListener("change", (e) => {
+    const v = e.target.value; if (!v) { filtroDia = 0; desenhar(); return; }
+    const [a, m, d] = v.split("-").map(Number); ano = a; mes = m - 1; filtroDia = d; desenhar();
+  });
+  $("#limparFiltro").onclick = () => { filtroDia = 0; desenhar(); };
   $("#mesAnt2").onclick = () => $("#mesAnt").click(); $("#mesProx2").onclick = () => $("#mesProx").click();
 
   // novo lançamento
@@ -297,16 +326,16 @@
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-del],[data-pagar],[data-delconta],[data-delacordo],#desmarcarTodas,#marcarTodas") || e.target;
     if (t.id === "marcarTodas") {
-      const k = chaveMes(), faltam = db.contas.filter((c) => !(db.pagas[k] || []).includes(c.id));
+      const k = chaveMes(), faltam = contasVisiveis().filter((c) => !(db.pagas[k] || []).includes(c.id));
       if (!faltam.length) return;
       if (!confirm(`Marcar as ${faltam.length} contas que faltam como pagas? Elas também saem do saldo no Início.`)) return;
       faltam.forEach((c) => pagarConta(c.id)); salvar(); desenhar(); return;
     }
     if (t.id === "desmarcarTodas") {
-      const k = chaveMes();
-      if (!(db.pagas[k] || []).length) return;
-      if (!confirm("Desmarcar todas as contas deste mês? Os \"Saiu\" lançados por elas também saem do Início.")) return;
-      db.pagas[k] = []; db.movs = db.movs.filter((m) => !(m.conta && m.mesConta === k)); salvar(); desenhar(); return;
+      const k = chaveMes(), ids = contasVisiveis().map((c) => c.id).filter((id) => (db.pagas[k] || []).includes(id));
+      if (!ids.length) return;
+      if (!confirm(filtroDia ? `Desmarcar as contas do dia ${filtroDia}? Os "Saiu" lançados por elas também saem do Início.` : "Desmarcar todas as contas deste mês? Os \"Saiu\" lançados por elas também saem do Início.")) return;
+      db.pagas[k] = (db.pagas[k] || []).filter((id) => !ids.includes(id)); db.movs = db.movs.filter((m) => !(m.conta && m.mesConta === k && ids.includes(m.conta))); salvar(); desenhar(); return;
     }
     if (t.dataset.del && confirm("Apagar este lançamento?")) {
       const m0 = db.movs.find((m) => m.id === t.dataset.del);
@@ -344,7 +373,7 @@
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {});
   // app fixado na tela: ao abrir ou voltar para ele, confere se saiu versão nova e recarrega sozinho
-  const VERSAO = "202612010920";
+  const VERSAO = "202612020016";
   let conferindo = false;
   async function conferirVersao() {
     if (conferindo || !navigator.onLine) return; conferindo = true;
