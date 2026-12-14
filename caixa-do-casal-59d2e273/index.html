@@ -102,6 +102,12 @@
   .tipoconta button.sel { border-color: var(--verde2); background: #E3F1E8; color: var(--verde2); }
   .parc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; } .parc[hidden] { display: none; }
   .parc label { display: block; font-size: 13px; color: var(--cinza); margin-bottom: 4px; }
+  .difv { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 15px; font-weight: 600; color: var(--verde); } .difv[hidden] { display: none; }
+  .difv input { width: 22px; height: 22px; flex: none; accent-color: var(--verde2); }
+  .valores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; } .valores[hidden] { display: none; }
+  .valores label { display: block; font-size: 12px; color: var(--cinza); margin-bottom: 2px; }
+  .valores input { padding: 10px 8px; }
+  .valores .agora input { border: 2px solid var(--verde2); }
   .parcinfo { margin: 8px 0 0; font-size: 14px; color: var(--verde); font-weight: 600; } .parcinfo[hidden] { display: none; }
   .selo { font-style: normal; display: inline-block; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 8px; margin-left: 4px; background: var(--creme); color: var(--verde2); }
   .selo.ult { background: #FBE7DE; color: var(--terra); }
@@ -170,6 +176,8 @@
         <div><label for="contaParcelas">Quantas parcelas?</label><input id="contaParcelas" type="number" inputmode="numeric" min="2" max="120" placeholder="Ex.: 6"></div>
         <div><label for="contaAtual">Neste mês é a parcela nº</label><input id="contaAtual" type="number" inputmode="numeric" min="1" max="120" value="1"></div>
       </div>
+      <label class="difv" id="difBox" hidden><input type="checkbox" id="difValores"> As parcelas têm valores diferentes</label>
+      <div class="valores" id="valoresBox" hidden></div>
       <p class="parcinfo" id="parcInfo" hidden></p>
       <div class="add"><button class="bt" id="contaAdd" style="flex:1">Adicionar conta</button></div>
     </div>
@@ -191,7 +199,7 @@
       <h2>Atualizar o app</h2>
       <p class="vazio" style="margin-top:-4px">O app se atualiza sozinho quando você abre. Se quiser forçar, toque abaixo ou puxe a tela para baixo. Seus dados não se perdem.</p>
       <button class="bt" id="atualizarBt" style="width:100%">↻ Atualizar agora</button>
-      <p class="vazio" style="margin:8px 0 0;font-size:13px">Versão 202612141010</p>
+      <p class="vazio" style="margin:8px 0 0;font-size:13px">Versão 202612141030</p>
     </div>
     <div class="cartao">
       <h2>Importante: um celular só</h2>
@@ -266,6 +274,9 @@
   const nomeMes = (k) => { const [a, m] = k.split("-").map(Number); const t = new Date(a, m - 1, 1).toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""); return t[0].toUpperCase() + t.slice(1) + "/" + String(a).slice(2); };
   // parcela do mês aberto (1, 2, 3...) ou 0 se a conta parcelada não cai neste mês
   const parcelaNo = (c, k) => { if (c.tipo !== "parcelada") return 1; const p = nMes(k) - nMes(c.inicio) + 1; return p >= 1 && p <= c.parcelas ? p : 0; };
+  // valor da conta no mês: parcelas podem ter valores diferentes
+  const valorNo = (c, k) => { if (c.tipo === "parcelada" && Array.isArray(c.valores)) { const p = parcelaNo(c, k); if (p && c.valores[p - 1] != null) return c.valores[p - 1]; } return c.valor || 0; };
+  const vm = (c) => valorNo(c, chaveMes());
   const contasDoMes = () => db.contas.filter((c) => parcelaNo(c, chaveMes()) > 0);
   const contasVisiveis = () => contasDoMes().filter((c) => !filtroDia || c.dia === filtroDia);
   function desenhar() {
@@ -281,8 +292,8 @@
     $("#barras").innerHTML = Object.keys(porCat).length ? Object.entries(porCat).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<div class="linha"><div class="nome"><span>${esc(c)}</span><b>${brl(v)}</b></div><div class="fundo"><div style="width:${(v / max) * 100}%"></div></div></div>`).join("") : `<p class="vazio">Quando vocês anotarem os gastos, aparece aqui em que foi o dinheiro.</p>`;
     const pagas = db.pagas[chaveMes()] || [];
     const doMesC = contasDoMes();
-    const totalContas = doMesC.reduce((t, c) => t + (c.valor || 0), 0);
-    const jaPago = doMesC.filter((c) => pagas.includes(c.id)).reduce((t, c) => t + (c.valor || 0), 0);
+    const totalContas = doMesC.reduce((t, c) => t + vm(c), 0);
+    const jaPago = doMesC.filter((c) => pagas.includes(c.id)).reduce((t, c) => t + vm(c), 0);
     const vis = contasVisiveis();
     $("#contasTotal").hidden = !doMesC.length;
     $("#filtroBox").hidden = !doMesC.length;
@@ -296,13 +307,13 @@
     if (filtroDia) {
       const ult = new Date(ano, mes + 1, 0).getDate();
       $("#filtroData").value = `${chaveMes()}-${String(Math.min(filtroDia, ult)).padStart(2, "0")}`;
-      const tv = vis.reduce((t, c) => t + (c.valor || 0), 0), fv = vis.filter((c) => !pagas.includes(c.id)).reduce((t, c) => t + (c.valor || 0), 0);
+      const tv = vis.reduce((t, c) => t + vm(c), 0), fv = vis.filter((c) => !pagas.includes(c.id)).reduce((t, c) => t + vm(c), 0);
       $("#filtroInfo").textContent = vis.length ? `Dia ${filtroDia}: ${vis.length} conta${vis.length > 1 ? "s" : ""} · ${brl(tv)} · falta pagar ${brl(fv)}` : `Nenhuma conta vence no dia ${filtroDia}.`;
     } else $("#filtroData").value = "";
     $("#filtroInfo").hidden = !filtroDia || !vis.length;
     const rs = (v) => "R$ " + brl(v).replace(/^R\$\s*/, "").replace(/^-R\$\s*/, "-"); // espaço comum: quebra entre "R$" e o número, nunca no meio do número
     $("#contasTotal").innerHTML = `<div><span>Total</span><b>${rs(totalContas)}</b></div><div class="pagou"><span>Já pago</span><b>${rs(jaPago)}</b></div><div class="falta"><span>Falta pagar</span><b>${rs(totalContas - jaPago)}</b></div>`;
-    $("#contas").innerHTML = vis.length ? [...vis].sort((a, b) => a.dia - b.dia).map((c) => `<li class="${pagas.includes(c.id) ? "pago" : ""}${c.id === editId ? " editando" : ""}"><button class="ok" data-pagar="${c.id}" aria-label="Marcar como paga">✓</button><div class="desc"><b>${esc(c.nome)}</b><span>vence dia ${c.dia}${c.tipo === "parcelada" ? (() => { const p = parcelaNo(c, chaveMes()); return p === c.parcelas ? ` <i class="selo ult">última · ${p}/${c.parcelas}</i>` : ` <i class="selo">parcela ${p}/${c.parcelas}</i>`; })() : ` · todo mês`}</span></div><span class="v">${c.valor ? brl(c.valor) : ""}</span><button class="ed" data-editconta="${c.id}" aria-label="Editar">✏️</button><button class="x" data-delconta="${c.id}" aria-label="Apagar">×</button></li>`).join("") : `<li class="vazio">${filtroDia && contasDoMes().length ? `Nenhuma conta vence no dia ${filtroDia}. Toque em "Todas" para ver a lista completa.` : db.contas.length ? "Nenhuma conta neste mês." : "Nenhuma conta cadastrada."}</li>`;
+    $("#contas").innerHTML = vis.length ? [...vis].sort((a, b) => a.dia - b.dia).map((c) => `<li class="${pagas.includes(c.id) ? "pago" : ""}${c.id === editId ? " editando" : ""}"><button class="ok" data-pagar="${c.id}" aria-label="Marcar como paga">✓</button><div class="desc"><b>${esc(c.nome)}</b><span>vence dia ${c.dia}${c.tipo === "parcelada" ? (() => { const p = parcelaNo(c, chaveMes()); return p === c.parcelas ? ` <i class="selo ult">última · ${p}/${c.parcelas}</i>` : ` <i class="selo">parcela ${p}/${c.parcelas}</i>`; })() : ` · todo mês`}</span></div><span class="v">${vm(c) ? brl(vm(c)) : ""}</span><button class="ed" data-editconta="${c.id}" aria-label="Editar">✏️</button><button class="x" data-delconta="${c.id}" aria-label="Apagar">×</button></li>`).join("") : `<li class="vazio">${filtroDia && contasDoMes().length ? `Nenhuma conta vence no dia ${filtroDia}. Toque em "Todas" para ver a lista completa.` : db.contas.length ? "Nenhuma conta neste mês." : "Nenhuma conta cadastrada."}</li>`;
     $("#acordos").innerHTML = db.acordos.length ? db.acordos.map((a) => `<li><div class="desc" style="white-space:normal">🤝 ${esc(a.txt)}</div><button class="x" data-delacordo="${a.id}" aria-label="Apagar">×</button></li>`).join("") : `<li class="vazio">Nenhum acordo anotado ainda.</li>`;
   }
 
@@ -347,10 +358,10 @@
     const k = chaveMes(); const l = db.pagas[k] = db.pagas[k] || [];
     if (l.includes(id)) return; l.push(id);
     const c = db.contas.find((x) => x.id === id);
-    if (c && c.valor) {
+    if (c && valorNo(c, k)) {
       const hoje = new Date(); const ult = new Date(ano, mes + 1, 0).getDate();
       const dia = (hoje.getFullYear() === ano && hoje.getMonth() === mes) ? hoje.getDate() : Math.min(c.dia, ult);
-      db.movs.push({ id: (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), tipo: "saida", valor: c.valor, cat: "Contas", desc: c.nome, data: `${k}-${String(dia).padStart(2, "0")}`, conta: id, mesConta: k });
+      db.movs.push({ id: (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), tipo: "saida", valor: valorNo(c, k), cat: "Contas", desc: c.nome, data: `${k}-${String(dia).padStart(2, "0")}`, conta: id, mesConta: k });
     }
   }
   // apagar / pagar
@@ -391,28 +402,42 @@
   let tipoConta = "fixa", editId = null;
   const escolherTipo = (tp) => { tipoConta = tp; $("#tipoConta").querySelectorAll("button").forEach((x) => x.classList.toggle("sel", x.dataset.tipo === tp)); $("#parcBox").hidden = tp !== "parcelada"; infoParc(); };
   $("#tipoConta").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) escolherTipo(b.dataset.tipo); });
-  const limparForm = () => { $("#contaNome").value = $("#contaDia").value = $("#contaValor").value = $("#contaParcelas").value = ""; $("#contaAtual").value = "1"; };
+  const limparForm = () => { $("#contaNome").value = $("#contaDia").value = $("#contaValor").value = $("#contaParcelas").value = ""; $("#contaAtual").value = "1"; $("#difValores").checked = false; $("#valoresBox").innerHTML = ""; };
   // editar: a conta sobe para o formulário; ao salvar ela continua a mesma (o que já foi pago continua pago)
   function editarConta(id) {
     const c = db.contas.find((x) => x.id === id); if (!c) return;
     editId = id; $("#contaNome").value = c.nome; $("#contaDia").value = c.dia; $("#contaValor").value = c.valor ? String(c.valor).replace(".", ",") : "";
     escolherTipo(c.tipo === "parcelada" ? "parcelada" : "fixa");
-    if (c.tipo === "parcelada") { $("#contaParcelas").value = c.parcelas; $("#contaAtual").value = Math.max(1, nMes(chaveMes()) - nMes(c.inicio) + 1); } else { $("#contaParcelas").value = ""; $("#contaAtual").value = "1"; }
+    $("#difValores").checked = false; $("#valoresBox").innerHTML = "";
+    if (c.tipo === "parcelada") { $("#contaParcelas").value = c.parcelas; $("#contaAtual").value = Math.max(1, nMes(chaveMes()) - nMes(c.inicio) + 1);
+      if (Array.isArray(c.valores)) { $("#difValores").checked = true; montarValores(c.valores.map((v) => String(v).replace(".", ","))); }
+      $("#contaValor").value = vm(c) ? String(vm(c)).replace(".", ",") : ""; } else { $("#contaParcelas").value = ""; $("#contaAtual").value = "1"; }
     infoParc(); $("#editTxt").textContent = `✏️ Editando: ${c.nome}`; $("#editBar").hidden = false; $("#contaAdd").textContent = "Salvar alterações";
     desenhar(); $("#editBar").scrollIntoView({ behavior: "smooth", block: "center" });
   }
   function sairEdicao() { editId = null; $("#editBar").hidden = true; $("#contaAdd").textContent = "Adicionar conta"; limparForm(); escolherTipo("fixa"); }
   $("#editCancelar").onclick = () => { sairEdicao(); desenhar(); };
   // mostra até quando a conta parcelada vai aparecer
+  // um campo por parcela quando os valores mudam
+  function montarValores(lista) {
+    const n = Math.min(60, parseInt($("#contaParcelas").value) || 0), a = Math.max(1, parseInt($("#contaAtual").value) || 1);
+    const atuais = lista || [...$("#valoresBox").querySelectorAll("input")].map((i) => i.value);
+    const base = $("#contaValor").value;
+    $("#valoresBox").innerHTML = Array.from({ length: n }, (_, i) => `<div class="${i + 1 === a ? "agora" : ""}"><label>${i + 1}ª parcela${i + 1 === a ? " (agora)" : ""}</label><input inputmode="decimal" placeholder="R$" value="${esc(atuais[i] != null && atuais[i] !== "" ? atuais[i] : base)}"></div>`).join("");
+  }
   function infoParc() {
     const n = parseInt($("#contaParcelas").value) || 0, a = Math.max(1, parseInt($("#contaAtual").value) || 1);
     const ok = tipoConta === "parcelada" && n >= 2;
+    $("#difBox").hidden = !ok; $("#valoresBox").hidden = !ok || !$("#difValores").checked;
+    if (ok && $("#difValores").checked && $("#valoresBox").children.length !== Math.min(60, n)) montarValores();
+    else if (ok && $("#difValores").checked) $("#valoresBox").querySelectorAll(":scope > div").forEach((d, i) => { d.className = i + 1 === a ? "agora" : ""; d.querySelector("label").textContent = `${i + 1}ª parcela${i + 1 === a ? " (agora)" : ""}`; });
     $("#parcInfo").hidden = !ok; if (!ok) return;
     if (a > n) { $("#parcInfo").textContent = `A parcela de agora não pode ser maior que ${n}.`; return; }
     const ini = nMes(chaveMes()) - (a - 1), fim = ini + n - 1;
     $("#parcInfo").textContent = `Aparece de ${nomeMes(kDe(ini))} até ${nomeMes(kDe(fim))}. Em ${nomeMes(kDe(fim + 1))} ela some sozinha.`;
   }
   ["#contaParcelas", "#contaAtual"].forEach((s) => $(s).addEventListener("input", infoParc));
+  $("#difValores").addEventListener("change", () => { if ($("#difValores").checked) montarValores(); infoParc(); });
   $("#contaAdd").onclick = () => { const nome = $("#contaNome").value.trim(); const dia = Math.min(31, Math.max(1, parseInt($("#contaDia").value) || 1)); if (!nome) { $("#contaNome").focus(); return; }
     const conta = { id: editId || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), nome, dia, valor: num($("#contaValor").value), tipo: tipoConta };
     if (tipoConta === "parcelada") {
@@ -420,11 +445,12 @@
       if (n < 2) { alert("Diga quantas parcelas são (2 ou mais)."); $("#contaParcelas").focus(); return; }
       if (a > n) { alert(`A parcela de agora não pode ser maior que ${n}.`); $("#contaAtual").focus(); return; }
       conta.parcelas = Math.min(120, n); conta.inicio = kDe(nMes(chaveMes()) - (a - 1));
+      if ($("#difValores").checked) { conta.valores = [...$("#valoresBox").querySelectorAll("input")].map((i) => num(i.value)); conta.valor = conta.valores[a - 1] || conta.valor; }
     }
     if (editId) {
       const i = db.contas.findIndex((x) => x.id === editId); if (i >= 0) db.contas[i] = conta; else db.contas.push(conta);
       // se mudou o valor, o "Saiu" que essa conta já lançou no Início acompanha
-      db.movs.forEach((m) => { if (m.conta === conta.id) { m.valor = conta.valor; m.desc = conta.nome; } });
+      db.movs.forEach((m) => { if (m.conta === conta.id) { m.valor = valorNo(conta, m.mesConta); m.desc = conta.nome; } });
       sairEdicao();
     } else { db.contas.push(conta); limparForm(); }
     salvar(); desenhar(); };
@@ -443,7 +469,7 @@
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {});
   // app fixado na tela: ao abrir ou voltar para ele, confere se saiu versão nova e recarrega sozinho
-  const VERSAO = "202612141010";
+  const VERSAO = "202612141030";
   let conferindo = false;
   async function conferirVersao() {
     if (conferindo || !navigator.onLine) return; conferindo = true;
